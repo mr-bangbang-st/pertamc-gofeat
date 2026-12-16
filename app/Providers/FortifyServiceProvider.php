@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -38,7 +41,79 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureActions(): void
     {
+        Fortify::createUsersUsing(CreateNewUser::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+
+        Fortify::authenticateUsing(function (Request $request) {
+            $loginInput = $request->input('username') ?? $request->input('email');
+
+            $user = User::where(function ($query) use ($loginInput) {
+                    $query->where('username', $loginInput)
+                          ->orWhere('email', $loginInput);
+                })
+                ->where('is_enabled', true)
+                ->where('row_status', 'ACTIVE')
+                ->first();
+
+            if (! $user) {
+                return null;
+            }
+
+            $authenticated = false;
+
+            // 1. Cek format PBKDF2 lama (sha512:1456:salt:hash)
+            if (str_contains($user->password, ':')) {
+                if ($this->verifyLegacyPbkdf2($request->password, $user->password)) {
+                    // Auto-upgrade ke Bcrypt Laravel
+                    $user->password = Hash::make($request->password);
+                    $authenticated = true;
+                }
+            }
+            // 2. Cek format Bcrypt / Argon2id baru
+            elseif (Hash::check($request->password, $user->password)) {
+                $authenticated = true;
+            }
+
+            if ($authenticated) {
+                $user->forceFill([
+                    'lastlogin_on' => now(),
+                    'lastlogin_from' => $request->ip(),
+                ])->save();
+
+                return $user;
+            }
+
+            return null;
+        });
+    }
+
+    /**
+     * Verifikasi format PBKDF2 lama: algorithm:iterations:salt:hash
+     */
+    private function verifyLegacyPbkdf2(string $password, string $goodHash): bool
+    {
+        $params = explode(':', $goodHash);
+        if (count($params) < 4) {
+            return false;
+        }
+
+        [$algorithm, $iterations, $salt, $storedHashBase64] = $params;
+
+        $storedHashRaw = base64_decode($storedHashBase64, true);
+        if ($storedHashRaw === false) {
+            return false;
+        }
+
+        $calculatedHashRaw = hash_pbkdf2(
+            $algorithm,
+            $password,
+            $salt,
+            (int) $iterations,
+            strlen($storedHashRaw),
+            true
+        );
+
+        return hash_equals($storedHashRaw, $calculatedHashRaw);
     }
 
     /**
@@ -51,8 +126,10 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
+        Fortify::registerView(fn () => Inertia::render('auth/register'));
+
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
-            'email' => $request->email,
+            'email' => $request->query('email', $request->email),
             'token' => $request->route('token'),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]));
@@ -62,7 +139,6 @@ class FortifyServiceProvider extends ServiceProvider
         ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
-
     }
 
     /**
@@ -79,6 +155,5 @@ class FortifyServiceProvider extends ServiceProvider
 
             return Limit::perMinute(5)->by($throttleKey);
         });
-
     }
 }
