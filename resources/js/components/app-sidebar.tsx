@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, List } from 'lucide-react';
+import { BookOpen, ChartLine, CircleCheckBig, FolderGit2, LayoutDashboardIcon, LayoutGrid, List, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -20,24 +20,52 @@ const mainNavItems: NavItem[] = [
     {
         title: 'Dashboard',
         href: dashboard(),
-        icon: LayoutGrid,
+        icon: ChartLine,
     },
-     {
+    {
         title: 'Project',
         href: '/projects',
         icon: List,
     },
-     /* {
+    {
+        title: 'Approval',
+        href: '/projects',
+        icon: CircleCheckBig,
+    },
+    {
         title: 'Master',
         href: '#',
-        icon: List,
+        icon: LayoutGrid,
         items: [
             {
                 title: 'RKAP',
-                href: '/master/rkap',
+                href: '/rkaps',
+            },
+            {
+                title: 'Klien',
+                href: '/rkaps',
+            },
+            {
+                title: 'Lokasi',
+                href: '/rkaps',
             },
         ],
-    }, */
+    },
+    {
+        title: 'User Management',
+        href: '#',
+        icon: Users,
+        items: [
+            {
+                title: 'User',
+                href: '/rkaps',
+            },
+            {
+                title: 'Role',
+                href: '/rkaps',
+            }
+        ],
+    } 
 ];
 
 
