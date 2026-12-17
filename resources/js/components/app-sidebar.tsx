@@ -14,7 +14,6 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
-import { login } from '@/routes';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -25,10 +24,22 @@ const mainNavItems: NavItem[] = [
     },
      {
         title: 'Project',
-        href: login(),
+        href: '/projects',
         icon: List,
     },
+     /* {
+        title: 'Master',
+        href: '#',
+        icon: List,
+        items: [
+            {
+                title: 'RKAP',
+                href: '/master/rkap',
+            },
+        ],
+    }, */
 ];
+
 
 const footerNavItems: NavItem[] = [
     {
