@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, ChartLine, CircleCheckBig, FolderGit2, LayoutDashboardIcon, LayoutGrid, List, Users } from 'lucide-react';
+import { BookOpen, ChartLine, CircleCheckBig, FolderGit2, Import, LayoutDashboardIcon, LayoutGrid, List, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -17,21 +17,71 @@ import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
+  
     {
         title: 'Dashboard',
-        href: dashboard(),
+        href:  dashboard(),
         icon: ChartLine,
+        items: [
+            {
+                title: 'RKAP VS Revenue',
+                href: '/dashboard/revenue',
+            },
+            {
+                title: 'Unbilled',
+                 href: '/dashboard/unbilled',
+            },
+            {
+                title: 'Summary Project',
+                 href: '/dashboard/summary',
+            },
+            {
+                title: 'Peta Sebaran Lokasi',
+                 href: '/dashboard/unbilled',
+            },
+        ],
     },
     {
-        title: 'Project',
+        title: 'Daftar Project',
         href: '/projects',
         icon: List,
     },
+     {
+        title: 'Import Data',
+        href: '#',
+        icon: Import,
+        items: [
+            {
+                title: 'Plan',
+                href: '/rkaps',
+            },
+            {
+                title: 'Replan',
+                href: '/rkaps',
+            },
+            {
+                title: 'Billed',
+                href: '/rkaps',
+            },
+        ],
+    },
     {
-        title: 'Approval',
+        title: 'Persetujuan',
         href: '/projects',
         icon: CircleCheckBig,
+        items: [
+            {
+                title: 'Plan',
+                href: '/rkaps',
+            },
+            {
+                title: 'Replan',
+                href: '/rkaps',
+            }
+           
+        ],
     },
+   
     {
         title: 'Master',
         href: '#',
