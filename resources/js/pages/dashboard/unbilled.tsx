@@ -3,7 +3,15 @@ import AppLayout from '@/layouts/app-layout';
 import { Head } from '@inertiajs/react';
 
 interface DashboardProps {
-    chartData: {
+    unbilledBlnData: {
+        labels: string[];
+        datasets: {
+            label: string;
+            data: number[];
+            backgroundColor?: string | string[];
+        }[];
+    };
+     unbilledUnitData: {
         labels: string[];
         datasets: {
             label: string;
@@ -13,7 +21,7 @@ interface DashboardProps {
     };
 }
 
-export default function DashboardMain({ chartData }: DashboardProps) {
+export default function DashboardMain({ unbilledBlnData,unbilledUnitData }: DashboardProps) {
     return (
         <>
             <Head title="Dashboard Unbilled" />
@@ -23,9 +31,20 @@ export default function DashboardMain({ chartData }: DashboardProps) {
 
                 <div className="rounded-xl border bg-card p-6 shadow-sm">
                     <BarChart
-                        title="Perbandingan Target vs Realisasi"
-                        labels={chartData.labels}
-                        datasets={chartData.datasets}
+                        title="Unbilled Termin vs Non Termin"
+                        labels={unbilledBlnData.labels}
+                        datasets={unbilledBlnData.datasets}
+                        showLegend={true}
+                        stacked={true}
+                    />
+                </div>
+                <div className="rounded-xl border bg-card p-6 shadow-sm">
+                    <BarChart
+                        title="Unbilled Termin vs Non Termin"
+                        labels={unbilledUnitData.labels}
+                        datasets={unbilledUnitData.datasets}
+                        showLegend={true}
+                        stacked={true}
                     />
                 </div>
             </div>

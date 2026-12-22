@@ -23,18 +23,35 @@ interface BarChartProps {
         backgroundColor?: string | string[];
     }[];
     showLegend?: boolean;
+    stacked?: boolean;
 }
 
-export function BarChart({ title, labels, datasets,  showLegend = false }: BarChartProps) {
+export function BarChart({ 
+    title, 
+    labels, 
+    datasets,  
+    showLegend = false,
+    stacked=false
+
+}: BarChartProps) {
     const options: ChartOptions<'bar'> = {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
             legend: { 
                  display: showLegend,
-                 position: 'top' 
+                 position: 'bottom' 
                 },
             title: { display: true, text: title },
+        },
+        scales: {
+            x: {
+                stacked: stacked, 
+            },
+            y: {
+                stacked: stacked, 
+                beginAtZero: true,
+            },
         },
     };
 

@@ -20,11 +20,29 @@ interface DashboardProps {
             backgroundColor?: string | string[];
         }[];
     };
+    rkapVsRevenueDataCM: {
+        labels: string[];
+        datasets: {
+            label: string;
+            data: number[];
+            backgroundColor?: string | string[];
+        }[];
+    };
+    rkapVsRevenueDataLM: {
+        labels: string[];
+        datasets: {
+            label: string;
+            data: number[];
+            backgroundColor?: string | string[];
+        }[];
+    };
 }
 
 export default function DashboardMain({
     rkapVsRevenueData,
     rkapVsRevenueDataYTD,
+    rkapVsRevenueDataCM,
+    rkapVsRevenueDataLM,
 }: DashboardProps) {
     // Hitung RKAP, Revenue, Akumulasi, dan Deviasi otomatis dari data LineChart
     const tableSummary = useMemo(() => {
@@ -76,9 +94,10 @@ export default function DashboardMain({
                 {/* Card LineChart + Tabel Rincian */}
                 <div className="rounded-xl border border-sidebar-border/70 bg-card p-4 shadow-sm dark:border-sidebar-border">
                     <LineChart
-                        title="RKAP Vs Revenue"
+                        title="RKAP vs Revenue"
                         labels={rkapVsRevenueData.labels}
                         datasets={rkapVsRevenueData.datasets}
+                        showLegend={true}
                     />
 
                     {/* Small Table Rincian Jan - Des */}
@@ -149,15 +168,15 @@ export default function DashboardMain({
                     <div className="rounded-xl border border-sidebar-border/70 bg-card p-4 shadow-sm dark:border-sidebar-border">
                         <BarChart
                             title="RKAP (CM) vs Revenue (CM)"
-                            labels={rkapVsRevenueDataYTD.labels}
-                            datasets={rkapVsRevenueDataYTD.datasets}
+                            labels={rkapVsRevenueDataCM.labels}
+                            datasets={rkapVsRevenueDataCM.datasets}
                         />
                     </div>
                     <div className="rounded-xl border border-sidebar-border/70 bg-card p-4 shadow-sm dark:border-sidebar-border">
                         <BarChart
                             title="Revenue (LM) vs Revenue (CM)"
-                            labels={rkapVsRevenueDataYTD.labels}
-                            datasets={rkapVsRevenueDataYTD.datasets}
+                            labels={rkapVsRevenueDataLM.labels}
+                            datasets={rkapVsRevenueDataLM.datasets}
                         />
                     </div>
                 </div>

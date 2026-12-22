@@ -35,14 +35,22 @@ interface LineChartProps {
         tension?: number;
         fill?: boolean;
     }[];
+    showLegend?: boolean;
 }
 
-export function LineChart({ title, labels, datasets }: LineChartProps) {
+export function LineChart({ 
+    title, 
+    labels, 
+    datasets,
+    showLegend
+    }: LineChartProps) {
     const options: ChartOptions<'line'> = {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-            legend: { position: 'top' },
+            legend: { display: showLegend,
+                      position: 'bottom'
+                    },
             title: { display: true, text: title },
         },
     };
