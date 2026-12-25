@@ -44,31 +44,51 @@ export default function DashboardMain({
     rkapVsRevenueDataCM,
     rkapVsRevenueDataLM,
 }: DashboardProps) {
-    // Hitung RKAP, Revenue, Akumulasi, dan Deviasi otomatis dari data LineChart
+    // Data dari backend sudah berbentuk KUMULATIF (Akumulasi)
     const tableSummary = useMemo(() => {
         const months = rkapVsRevenueData.labels || [];
-        const rkapBulanan = rkapVsRevenueData.datasets[0]?.data || [];
-        const revBulanan = rkapVsRevenueData.datasets[1]?.data || [];
+        const rkapAkumulasiRaw = rkapVsRevenueData.datasets[0]?.data || [];
+        const revAkumulasiRaw = rkapVsRevenueData.datasets[1]?.data || [];
 
+        const lastRevIndex = revAkumulasiRaw.length - 1;
+
+        const rkapBulanan: number[] = [];
         const rkapAkumulasi: number[] = [];
-        const revAkumulasi: number[] = [];
-        const deviasiBulanan: number[] = [];
-        const deviasiAkumulasi: number[] = [];
-
-        let cumRkap = 0;
-        let cumRev = 0;
+        const revBulanan: (number | null)[] = [];
+        const revAkumulasi: (number | null)[] = [];
+        const deviasiBulanan: (number | null)[] = [];
+        const deviasiAkumulasi: (number | null)[] = [];
 
         months.forEach((_, idx) => {
-            const rkap = Number(rkapBulanan[idx] ?? 0);
-            const rev = Number(revBulanan[idx] ?? 0);
+            // 1. RKAP Akumulasi & Bulanan (Jan - Dec)
+            const curRkapAkum = Number(rkapAkumulasiRaw[idx] ?? 0);
+            const prevRkapAkum = idx > 0 ? Number(rkapAkumulasiRaw[idx - 1] ?? 0) : 0;
+            const curRkapBln = idx === 0 ? curRkapAkum : curRkapAkum - prevRkapAkum;
 
-            cumRkap += rkap;
-            cumRev += rev;
+            rkapAkumulasi.push(curRkapAkum);
+            rkapBulanan.push(curRkapBln);
 
-            rkapAkumulasi.push(cumRkap);
-            revAkumulasi.push(cumRev);
-            deviasiBulanan.push(rev - rkap);
-            deviasiAkumulasi.push(cumRev - cumRkap);
+            // 2. Cek apakah bulan ini masih memiliki data Revenue
+            const hasRevenue =
+                idx <= lastRevIndex &&
+                revAkumulasiRaw[idx] !== undefined &&
+                revAkumulasiRaw[idx] !== null;
+
+            if (!hasRevenue) {
+                revBulanan.push(null);
+                revAkumulasi.push(null);
+                deviasiBulanan.push(null);
+                deviasiAkumulasi.push(null);
+            } else {
+                const curRevAkum = Number(revAkumulasiRaw[idx]);
+                const prevRevAkum = idx > 0 ? Number(revAkumulasiRaw[idx - 1] ?? 0) : 0;
+                const curRevBln = idx === 0 ? curRevAkum : curRevAkum - prevRevAkum;
+
+                revAkumulasi.push(curRevAkum);
+                revBulanan.push(curRevBln);
+                deviasiBulanan.push(curRevBln - curRkapBln);
+                deviasiAkumulasi.push(curRevAkum - curRkapAkum);
+            }
         });
 
         return {
@@ -84,7 +104,10 @@ export default function DashboardMain({
         };
     }, [rkapVsRevenueData]);
 
-    const formatNumber = (val: number) => val.toLocaleString('id-ID');
+    const formatNumber = (val: number | null) => {
+        if (val === null) return '-';
+        return val.toLocaleString('id-ID');
+    };
 
     return (
         <>
@@ -132,13 +155,14 @@ export default function DashboardMain({
                                             {row.label}
                                         </td>
                                         {row.values.map((val, idx) => {
-                                            const colorClass = row.isDeviation
-                                                ? val < 0
-                                                    ? 'text-red-600 dark:text-red-400'
-                                                    : val > 0
-                                                      ? 'text-emerald-600 dark:text-emerald-400'
-                                                      : ''
-                                                : '';
+                                            const colorClass =
+                                                row.isDeviation && val !== null
+                                                    ? val < 0
+                                                        ? 'text-red-600 dark:text-red-400'
+                                                        : val > 0
+                                                          ? 'text-emerald-600 dark:text-emerald-400'
+                                                          : ''
+                                                    : '';
 
                                             return (
                                                 <td

@@ -2,26 +2,74 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\LokasiView;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
-//use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
     // Halaman Dashboard 1: Ringkasan Utama
-    public function revenue(): Response
+    public function revenue(Request $request): Response
     {
+        $tahun = (string) $request->input('tahun', date('Y'));
 
-    $rkapYtd = 50;
-    $revenueYtd = 35;
-    $deviasiYtd = $revenueYtd - $rkapYtd; 
+        // 1. Tarik data dari database
+        $rawRkap = $this->getRkap($tahun);
+        $rawRevenue = $this->getRevenue($tahun);
 
-    $rkapCM = 39;
-    $revenueCM = 35;
-    $deviasiCM = $revenueCM - $rkapCM  ; 
+        // 2. Petakan hasil query bulanan ke array berdasarkan bulan (1 - 12)
+        $rkapMap = [];
+        foreach ($rawRkap as $row) {
+            $item = (array) $row;
+            $bulanNum = (int) $item['bulan'];
+            $rkapMap[$bulanNum] = (float) ($item['nilai'] ?? 0);
+        }
 
-    $revenueLM = 25;
-    $deviasiLM_CM = $revenueCM - $revenueLM; 
+        $revenueMap = [];
+        $maxBulanRevenue = 0;
+        foreach ($rawRevenue as $row) {
+            $item = (array) $row;
+            $bulanNum = (int) $item['bulan'];
+            $revenueMap[$bulanNum] = (float) ($item['nilai'] ?? 0);
+
+            if ($bulanNum > $maxBulanRevenue) {
+                $maxBulanRevenue = $bulanNum;
+            }
+        }
+
+        // 3. Susun array KUMULATIF Januari (1) - Desember (12)
+        $rkapData = [];
+        $revenueData = [];
+
+        $cumRkap = 0;
+        $cumRevenue = 0;
+
+        for ($m = 1; $m <= 12; $m++) {
+            $cumRkap += $rkapMap[$m] ?? 0;
+            $rkapData[] = $cumRkap;
+
+            if ($m <= $maxBulanRevenue) {
+                $cumRevenue += $revenueMap[$m] ?? 0;
+                $revenueData[] = $cumRevenue;
+            }
+        }
+
+        // 4. Hitung YTD (Kumulatif), Current Month (CM Bulanan), dan Last Month (LM Bulanan)
+        $cmIndex = $maxBulanRevenue > 0 ? $maxBulanRevenue : (int) date('n');
+        $lmIndex = $cmIndex > 1 ? $cmIndex - 1 : 0;
+
+        $rkapYtd = $rkapData[$cmIndex - 1] ?? 0;
+        $revenueYtd = $revenueData[$cmIndex - 1] ?? 0;
+        $deviasiYtd = $revenueYtd - $rkapYtd;
+
+        $rkapCM = $rkapMap[$cmIndex] ?? 0;
+        $revenueCM = $revenueMap[$cmIndex] ?? 0;
+        $deviasiCM = $revenueCM - $rkapCM;
+
+        $revenueLM = $lmIndex > 0 ? ($revenueMap[$lmIndex] ?? 0) : 0;
+        $deviasiLM_CM = $revenueCM - $revenueLM;
 
         return Inertia::render('dashboard/revenue', [
             'rkapVsRevenueData' => [
@@ -29,29 +77,27 @@ class DashboardController extends Controller
                 'datasets' => [
                     [
                         'label' => 'RKAP',
-                        'data' =>  [10, 20, 55, 75, 80, 90, 95, 112, 123, 135, 160, 187],
+                        'data' => $rkapData,
                         'borderColor' => '#67b7dc',
                         'pointBorderColor' => '#67b7dc',
                         'pointBackgroundColor' => '#67b7dc',
-                        'pointBorderWidth' => '2',
-                        'pointHoverRadius' => '4',
-                        'pointHoverBorderWidth' => '1',
-                        'pointRadius' =>'5',
+                        'pointBorderWidth' => 2,
+                        'pointHoverRadius' => 7,
+                        'pointHoverBorderWidth' => 2,
+                        'pointRadius' => 5,
                         'backgroundColor' => '#67b7dc',
-                        //'backgroundColor' => '#94A3B8',
                     ],
                     [
                         'label' => 'Revenue',
-                        'data' =>  [10, 10, 25, 35, 30, 30, 55, 80, 83, 76],
+                        'data' => $revenueData,
                         'borderColor' => '#003399',
                         'pointBorderColor' => '#003399',
-                        'pointBackgroundColor'=> '#003399',                        
-                        'pointBorderWidth'=> '2',
-                        'pointHoverRadius'=> '4',
-                        'pointHoverBorderWidth'=> '1',
-                        'pointRadius' => '5',
+                        'pointBackgroundColor' => '#003399',
+                        'pointBorderWidth' => 2,
+                        'pointHoverRadius' => 7,
+                        'pointHoverBorderWidth' => 2,
+                        'pointRadius' => 5,
                         'backgroundColor' => '#003399',
-                        //'backgroundColor' => '#2563EB',
                     ],
                 ],
             ],
@@ -60,20 +106,20 @@ class DashboardController extends Controller
                 'datasets' => [
                     [
                         'label' => 'RKAP (YTD)',
-                        'data' =>  [$rkapYtd],
-                        'backgroundColor' => '#67b7dc',                       
+                        'data' => [$rkapYtd],
+                        'backgroundColor' => '#67b7dc',
                     ],
                     [
                         'label' => 'Revenue (YTD)',
-                        'data' =>  [$revenueYtd],                                              
-                        'backgroundColor' => '#003399',                        
+                        'data' => [$revenueYtd],
+                        'backgroundColor' => '#003399',
                     ],
                     [
                         'label' => 'Deviasi (YTD)',
-                        'data' =>  [$deviasiYtd],
-                        'borderColor' => 'rgba(255, 159, 64)',                        
+                        'data' => [$deviasiYtd],
+                        'borderColor' => 'rgba(255, 159, 64)',
                         'backgroundColor' => 'rgba(255, 159, 64, 0.2)',
-                        'borderWidth' => '1',			            
+                        'borderWidth' => '1',
                     ],
                 ],
             ],
@@ -82,49 +128,48 @@ class DashboardController extends Controller
                 'datasets' => [
                     [
                         'label' => 'RKAP (CM)',
-                        'data' =>  [$rkapCM],
-                        'backgroundColor' => '#67b7dc',                       
+                        'data' => [$rkapCM],
+                        'backgroundColor' => '#67b7dc',
                     ],
                     [
                         'label' => 'Revenue (CM)',
-                        'data' =>  [$revenueCM],                                         
-                        'backgroundColor' => '#003399',                        
+                        'data' => [$revenueCM],
+                        'backgroundColor' => '#003399',
                     ],
                     [
                         'label' => 'Deviasi (CM)',
-                        'data' =>  [$deviasiCM],
-                        'borderColor' => 'rgba(255, 159, 64)',                        
+                        'data' => [$deviasiCM],
+                        'borderColor' => 'rgba(255, 159, 64)',
                         'backgroundColor' => 'rgba(255, 159, 64, 0.2)',
-                        'borderWidth' => '1',			            
+                        'borderWidth' => '1',
                     ],
                 ],
             ],
-             'rkapVsRevenueDataLM' => [
+            'rkapVsRevenueDataLM' => [
                 'labels' => [""],
                 'datasets' => [
                     [
                         'label' => 'Revenue (LM)',
-                        'data' =>   [$revenueLM],      
-                        'backgroundColor' => '#67b7dc',                       
+                        'data' => [$revenueLM],
+                        'backgroundColor' => '#67b7dc',
                     ],
                     [
                         'label' => 'Revenue (CM)',
-                        'data' =>  [$revenueCM],                                                
-                        'backgroundColor' => '#003399',                        
+                        'data' => [$revenueCM],
+                        'backgroundColor' => '#003399',
                     ],
                     [
                         'label' => 'Deviasi (CM-LM)',
-                        'data' =>   [$deviasiLM_CM],      
-                        'borderColor' => 'rgba(255, 159, 64)',                        
+                        'data' => [$deviasiLM_CM],
+                        'borderColor' => 'rgba(255, 159, 64)',
                         'backgroundColor' => 'rgba(255, 159, 64, 0.2)',
-                        'borderWidth' => '1',			            
+                        'borderWidth' => '1',
                     ],
                 ],
             ],
         ]);
     }
-
-    // Halaman Dashboard 2:  Unbilled
+    // Halaman Dashboard 2: Unbilled
     public function unbilled(): Response
     {
         return Inertia::render('dashboard/unbilled', [
@@ -133,30 +178,30 @@ class DashboardController extends Controller
                 'datasets' => [
                     [
                         'label' => 'Termin',
-                         'data' => [10, 20, 55, 75,30, 20, 55, 75,23, 10,12, 12],
+                        'data' => array(10, 20, 55, 75, 30, 20, 55, 75, 23, 10, 12, 12),
                         'backgroundColor' => '#10b981',
                     ],
-                     [
+                    [
                         'label' => 'Non Termin',
-                         'data' => [5, 19, 15, 35, 10, 10, 25, 25, 11, 34, 12, 30],
+                        'data' => array(5, 19, 15, 35, 10, 10, 25, 25, 11, 34, 12, 30),
                         'backgroundColor' => '#1f5f4a',
                     ],
-                ],         
+                ],
             ],
-             'unbilledUnitData' => [
+            'unbilledUnitData' => [
                 'labels' => ["EPC", "OM", "PS", "CMPS"],
                 'datasets' => [
                     [
                         'label' => 'Termin',
-                         'data' => [10, 20, 55, 75],
+                        'data' => array(10, 20, 55, 75),
                         'backgroundColor' => '#10b981',
                     ],
-                     [
+                    [
                         'label' => 'Non Termin',
-                         'data' => [5, 19, 15, 35],
+                        'data' => array(5, 19, 15, 35),
                         'backgroundColor' => '#1f5f4a',
                     ],
-                ],         
+                ],
             ],
         ]);
     }
@@ -165,31 +210,27 @@ class DashboardController extends Controller
     public function summary(): Response
     {
         return Inertia::render('dashboard/summary', [
-            'statusData' => [
+            'statusProyekData' => [
                 'labels' => ['EPC', 'OM', 'PS', 'CMPS'],
                 'datasets' => [
                     [
                         'label' => 'Started Yet',
-                         'data' => [40, 20, 55, 75,],
-                        //'backgroundColor' => ['rgba(255, 205, 86,0.2)', 'rgba(255, 205, 86,0.2)', 'rgba(255, 205, 86,0.2)', 'rgba(255, 205, 86,0.2)'],
+                        'data' => array(40, 20, 55, 75),
                         'backgroundColor' => ['#DBEAFE', '#DBEAFE', '#DBEAFE', '#DBEAFE'],
                     ],
                     [
                         'label' => 'On Going',
-                         'data' => [50, 20, 55, 75,],
-                        //'backgroundColor' => ['#3B82F6', 'rgba(75, 192, 192,0.2)', 'rgba(75, 192, 192,0.2)', 'rgba(75, 192, 192,0.2)'],
+                        'data' => array(50, 20, 55, 75),
                         'backgroundColor' => ['#60A5FA', '#60A5FA', '#60A5FA', '#60A5FA'],
                     ],
                     [
                         'label' => 'Finished',
-                         'data' => [10, 20, 55, 75,],
-                        //'backgroundColor' => ['#10B981', 'rgba(255, 99, 132,0.2)', 'rgba(255, 99, 132,0.2)', 'rgba(255, 99, 132,0.2)'],
+                        'data' => array(10, 20, 55, 75),
                         'backgroundColor' => ['#2563EB', '#2563EB', '#2563EB', '#2563EB'],
                     ],
                     [
                         'label' => 'Closed',
-                         'data' => [10, 20, 55, 75,],
-                        //'backgroundColor' => ['#6366F1', 'rgba(153, 102, 255,0.2)', 'rgba(153, 102, 255,0.2)', 'rgba(153, 102, 255,0.2)'],
+                        'data' => array(10, 20, 55, 75),
                         'backgroundColor' => ['#1E3A8A', '#1E3A8A', '#1E3A8A', '#1E3A8A'],
                     ],
                 ],
@@ -199,34 +240,29 @@ class DashboardController extends Controller
                 'datasets' => [
                     [
                         'label' => 'Status Proyek',
-                         'data' => [10, 20, 55, 75,],
-                       // 'backgroundColor' => ['rgba(255, 205, 86,0.2)', 'rgba(75, 192, 192,0.2)', 'rgba(255, 99, 132,0.2)', 'rgba(153, 102, 255,0.2)'],
+                        'data' => array(10, 20, 55, 75),
                         'backgroundColor' => ['#DBEAFE', '#60A5FA', '#2563EB', '#1E3A8A'],
                     ]
                 ],
             ],
-
-             'statusBOAData' => [
+            'statusBOAData' => [
                 'labels' => ['EPC', 'OM', 'PS', 'CMPS'],
                 'datasets' => [
                     [
                         'label' => 'Behind',
-                        'data' => [10, 20, 55, 75,],
-                        //'backgroundColor' => ['rgba(235, 77, 75,0.8)', 'rgba(235, 77, 75,0.8)', 'rgba(235, 77, 75,0.8)', 'rgba(235, 77, 75,0.8)'],
+                        'data' => array(10, 20, 55, 75),
                         'backgroundColor' => ['#CCFBF1', '#CCFBF1', '#CCFBF1', '#CCFBF1'],
                     ],
                     [
                         'label' => 'On Track',
-                        'data' => [10, 20, 55, 75,],
-                        //'backgroundColor' => ['rgba(249, 202, 36,0.4)', 'rgba(249, 202, 36,0.4)', 'rgba(249, 202, 36,0.4)', 'rgba(249, 202, 36,0.4)'],
+                        'data' => array(10, 20, 55, 75),
                         'backgroundColor' => ['#2DD4BF', '#2DD4BF', '#2DD4BF', '#2DD4BF'],
                     ],
                     [
                         'label' => 'A Head',
-                        'data' => [10, 20, 55, 75,],
-                        //'backgroundColor' => ['rgba(106, 176, 76,0.5)', 'rgba(106, 176, 76,0.5)', 'rgba(106, 176, 76,0.5)', 'rgba(106, 176, 76,0.5)'],
+                        'data' => array(10, 20, 55, 75),
                         'backgroundColor' => ['#0D9488', '#0D9488', '#0D9488', '#0D9488'],
-                    ],                   
+                    ],
                 ],
             ],
             'statusPieBOAData' => [
@@ -234,36 +270,29 @@ class DashboardController extends Controller
                 'datasets' => [
                     [
                         'label' => 'Status Proyek',
-                         'data' => [10, 20, 55,],
-                        //'backgroundColor' => ['rgba(235, 77, 75,0.8)', 'rgba(249, 202, 36,0.4)', 'rgba(106, 176, 76,0.5)'],
+                        'data' => array(10, 20, 55),
                         'backgroundColor' => ['#CCFBF1', '#2DD4BF', '#0D9488'],
                     ]
                 ],
             ],
-
-             'statusBehindData' => [
+            'statusBehindData' => [
                 'labels' => ['EPC', 'OM', 'PS', 'CMPS'],
                 'datasets' => [
                     [
-                         'label' => 'Behind Minus',
-                         'data' => [40, 20, 55, 75,],
-                         //'backgroundColor' => ['rgba(235, 77, 75,0.2)', 'rgba(235, 77, 75,0.2)','rgba(235, 77, 75,0.2)', 'rgba(235, 77, 75,0.2)'],                         
-                         'backgroundColor' => ['#FECACA', '#FECACA','#FECACA', '#FECACA'],                         
+                        'label' => 'Behind Minus',
+                        'data' => array(40, 20, 55, 75),
+                        'backgroundColor' => ['#FECACA', '#FECACA', '#FECACA', '#FECACA'],
                     ],
                     [
                         'label' => 'Behind Flat',
-                        'data' => [50, 30, 55, 75,],
-                        //'backgroundColor' => ['rgba(235, 77, 75,0.5)','rgba(235, 77, 75,0.5)', 'rgba(235, 77, 75,0.5)', 'rgba(235, 77, 75,0.5)'],
-                        'backgroundColor' => ['#F87171','#F87171', '#F87171', '#F87171'],
-                        
+                        'data' => array(50, 30, 55, 75),
+                        'backgroundColor' => ['#F87171', '#F87171', '#F87171', '#F87171'],
                     ],
                     [
                         'label' => 'Behind Plus',
-                        'data' => [50, 120, 55, 75,],
-                        //'backgroundColor' => ['rgba(235, 77, 75,0.8)','rgba(235, 77, 75,0.8)', 'rgba(235, 77, 75,0.8)', 'rgba(235, 77, 75,0.8)'],
-                        'backgroundColor' => ['#DC2626','#DC2626', '#DC2626', '#DC2626'],
-                        
-                    ]                    
+                        'data' => array(50, 120, 55, 75),
+                        'backgroundColor' => ['#DC2626', '#DC2626', '#DC2626', '#DC2626'],
+                    ]
                 ],
             ],
             'statusPieBehindData' => [
@@ -271,12 +300,53 @@ class DashboardController extends Controller
                 'datasets' => [
                     [
                         'label' => 'Status Proyek',
-                         'data' => [40, 20, 55],
-                        //'backgroundColor' => ['rgba(235, 77, 75,0.2)', 'rgba(235, 77, 75,0.5)','rgba(235, 77, 75,0.8)'],
-                        'backgroundColor' => ['#FECACA', '#F87171','#DC2626'],
+                        'data' => array(40, 20, 55),
+                        'backgroundColor' => ['#FECACA', '#F87171', '#DC2626'],
                     ]
                 ],
             ],
         ]);
+    }
+
+
+    public function peta()
+    {
+        return Inertia::render('dashboard/peta', [
+            'lokasis' => LokasiView::select('id', 'nama_lokasi', 'latitude', 'longitude')->get(),
+        ]);
+    }
+    // Query RKAP per bulan
+    private function getRkap(string $tahun): array
+    {
+        $sql = "
+            SELECT bulan,
+                   sum(jumlah) as nilai
+            FROM master.rkap
+            WHERE tahun = ?
+            GROUP BY bulan
+            ORDER BY bulan;
+        ";
+
+        return DB::select($sql, [$tahun]);
+    }
+
+    // Query Revenue per bulan
+    private function getRevenue(string $tahun): array
+    {
+        $sql = "
+            SELECT
+                substring(properties ->> 'progres_actual_date'::text, 4, 2) as bulan,
+                sum(NULLIF(properties ->> 'progres_actual_rp'::text, '')::numeric) AS nilai
+            FROM asset.master_data_detail
+            WHERE stereotype = 'PROGRES-TASK'
+              AND row_status::text = 'ACTIVE'
+              AND asset_id = '86'
+              AND parent_id = 0
+              AND right(properties ->> 'progres_actual_date'::text, 4) = ?
+            GROUP BY substring(properties ->> 'progres_actual_date'::text, 4, 2),
+                     right(properties ->> 'progres_actual_date'::text, 4);
+        ";
+
+        return DB::select($sql, [$tahun]);
     }
 }

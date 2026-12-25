@@ -6,6 +6,7 @@ use Laravel\Fortify\Features;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\RkapController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LokasiController;
 
 Route::get('/', function () {
     return Inertia::render('welcome', [
@@ -23,6 +24,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard/revenue', [DashboardController::class, 'revenue'])->name('dashboard.revenue');
     Route::get('/dashboard/unbilled', [DashboardController::class, 'unbilled'])->name('dashboard.unbilled');
     Route::get('/dashboard/summary', [DashboardController::class, 'summary'])->name('dashboard.summary');
+    Route::get('dashboard/peta', [DashboardController::class, 'peta'])->name('dashboard.peta');
+
+    Route::resource('lokasi', LokasiController::class)->except(['create', 'show', 'edit']);
     
 
 });

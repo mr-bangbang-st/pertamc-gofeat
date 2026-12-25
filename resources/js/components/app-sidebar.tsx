@@ -37,7 +37,8 @@ const mainNavItems: NavItem[] = [
             },
             {
                 title: 'Peta Sebaran Lokasi',
-                 href: '/dashboard/unbilled',
+                href: '/dashboard/peta',
+                //icon: MapPin
             },
         ],
     },
@@ -97,7 +98,7 @@ const mainNavItems: NavItem[] = [
             },
             {
                 title: 'Lokasi',
-                href: '/rkaps',
+                href: '/lokasi',
             },
         ],
     },
@@ -138,7 +139,7 @@ export function AppSidebar() {
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
+                        <SidebarMenuButton size="lg" className="h-14"  asChild>
                             <Link href={dashboard()} prefetch>
                                 <AppLogo />
                             </Link>

@@ -3,7 +3,7 @@ import { PieChart } from '@/components/charts/pie-chart';
 import { Head } from '@inertiajs/react';
 
 interface DashboardProps {
-    statusData: {
+    statusProyekData: {
         labels: string[];
         datasets: {
             label: string;
@@ -54,7 +54,7 @@ interface DashboardProps {
 }
 
 export default function DashboardMain({ 
-    statusData,statusPieData,
+    statusProyekData,statusPieData,
     statusBOAData,statusPieBOAData,
     statusBehindData,statusPieBehindData  
     }: DashboardProps) {
@@ -71,8 +71,8 @@ export default function DashboardMain({
                     <div className="rounded-xl border bg-card p-6 shadow-sm lg:col-span-7">
                         <BarChart
                             title="Status Proyek"
-                            labels={statusData.labels}
-                            datasets={statusData.datasets}
+                            labels={statusProyekData.labels}
+                            datasets={statusProyekData.datasets}
                             stacked={true}
                             showLegend={true}
                         />
@@ -95,7 +95,7 @@ export default function DashboardMain({
                     {/* Kiri: 70% */}
                     <div className="rounded-xl border bg-card p-6 shadow-sm lg:col-span-7">
                         <BarChart
-                            title="Status On Track"
+                            title="Status Progres"
                             labels={statusBOAData.labels}
                             datasets={statusBOAData.datasets}
                             stacked={true}
