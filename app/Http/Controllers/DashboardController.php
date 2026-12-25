@@ -207,40 +207,85 @@ class DashboardController extends Controller
     }
 
     // Halaman Dashboard 3: Operasional / Proyek
-    public function summary(): Response
+     public function summary(Request $request): Response
     {
+        $tahun = (string) $request->input('tahun', '2022');
+        $rawStatusProyek = $this->getStatusProyek($tahun);
+
+        // Petakan hasil query berdasarkan jenis (EPC, OM, PS, CMPS)
+        $statusMap = [];
+        foreach ($rawStatusProyek as $row) {
+            $item = (array) $row;
+            $jenis = strtoupper(trim($item['jenis'] ?? ''));
+
+            $rawJenis = strtoupper(trim($item['jenis'] ?? ''));
+
+            // Mapping nilai dari database ke label chart
+            $jenis = match ($rawJenis) {
+               'TMPP'  => 'CMPS',
+                default => $rawJenis,
+            };
+
+            $statusMap[$jenis] = [
+                'started_yet' => (int) ($item['started_yet'] ?? 0),
+                'on_going'    => (int) ($item['on_going'] ?? 0),
+                'finished'    => (int) ($item['finished'] ?? 0),
+                'closed'      => (int) ($item['closed'] ?? 0),
+            ];
+        }
+
+        // Susun array sesuai urutan label chart
+        $unitLabels = ['EPC', 'O&M', 'PS', 'CMPS'];
+        $startedYetData = [];
+        $onGoingData = [];
+        $finishedData = [];
+        $closedData = [];
+
+        foreach ($unitLabels as $unit) {
+            $startedYetData[] = $statusMap[$unit]['started_yet'] ?? 0;
+            $onGoingData[]    = $statusMap[$unit]['on_going'] ?? 0;
+            $finishedData[]   = $statusMap[$unit]['finished'] ?? 0;
+            $closedData[]     = $statusMap[$unit]['closed'] ?? 0;
+        }
+    
         return Inertia::render('dashboard/summary', [
             'statusProyekData' => [
-                'labels' => ['EPC', 'OM', 'PS', 'CMPS'],
+                'labels' => $unitLabels,
                 'datasets' => [
                     [
                         'label' => 'Started Yet',
-                        'data' => array(40, 20, 55, 75),
+                        'data' => $startedYetData,
                         'backgroundColor' => ['#DBEAFE', '#DBEAFE', '#DBEAFE', '#DBEAFE'],
                     ],
                     [
                         'label' => 'On Going',
-                        'data' => array(50, 20, 55, 75),
+                        'data' => $onGoingData,
                         'backgroundColor' => ['#60A5FA', '#60A5FA', '#60A5FA', '#60A5FA'],
                     ],
                     [
                         'label' => 'Finished',
-                        'data' => array(10, 20, 55, 75),
+                        'data' => $finishedData,
                         'backgroundColor' => ['#2563EB', '#2563EB', '#2563EB', '#2563EB'],
                     ],
                     [
                         'label' => 'Closed',
-                        'data' => array(10, 20, 55, 75),
+                        'data' => $closedData,
                         'backgroundColor' => ['#1E3A8A', '#1E3A8A', '#1E3A8A', '#1E3A8A'],
                     ],
                 ],
             ],
-            'statusPieData' => [
+            'statusProyekPieData' => [
                 'labels' => ['Started Yet', 'On Going', 'Finished', 'Closed'],
                 'datasets' => [
                     [
                         'label' => 'Status Proyek',
-                        'data' => array(10, 20, 55, 75),
+                        // Otomatis menjumlahkan total masing-masing status untuk Pie Chart
+                        'data' => [
+                            array_sum($startedYetData),
+                            array_sum($onGoingData),
+                            array_sum($finishedData),
+                            array_sum($closedData),
+                        ],
                         'backgroundColor' => ['#DBEAFE', '#60A5FA', '#2563EB', '#1E3A8A'],
                     ]
                 ],
@@ -349,4 +394,24 @@ class DashboardController extends Controller
 
         return DB::select($sql, [$tahun]);
     }
+
+        // Query Status Proyek per Jenis
+    private function getStatusProyek(string $tahun): array
+    {
+        $sql = "
+            SELECT 
+                UPPER(jenis) AS jenis,
+                COUNT(*) FILTER (WHERE project_status = '1') AS started_yet,
+                COUNT(*) FILTER (WHERE project_status = '2') AS on_going,
+                COUNT(*) FILTER (WHERE project_status = '3') AS finished,
+                COUNT(*) FILTER (WHERE project_status = '5') AS closed
+            FROM asset.vw_project_mtz
+            WHERE thn_mulai = ?
+            GROUP BY UPPER(jenis)
+            ORDER BY jenis;
+        ";
+
+        return DB::select($sql, [$tahun]);
+    }
+
 }

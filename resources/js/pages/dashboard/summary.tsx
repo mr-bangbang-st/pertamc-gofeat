@@ -11,7 +11,7 @@ interface DashboardProps {
             backgroundColor?: string[];
         }[];
     };
-    statusPieData: {
+    statusProyekPieData: {
         labels: string[];
         datasets: {
             label: string;
@@ -54,7 +54,7 @@ interface DashboardProps {
 }
 
 export default function DashboardMain({ 
-    statusProyekData,statusPieData,
+    statusProyekData,statusProyekPieData,
     statusBOAData,statusPieBOAData,
     statusBehindData,statusPieBehindData  
     }: DashboardProps) {
@@ -82,8 +82,8 @@ export default function DashboardMain({
                     <div className="rounded-xl border bg-card p-6 shadow-sm lg:col-span-3">
                         <PieChart
                             title="Status Proyek"
-                            labels={statusPieData.labels}
-                            datasets={statusPieData.datasets}
+                            labels={statusProyekPieData.labels}
+                            datasets={statusProyekPieData.datasets}
                             variant="doughnut"
                             showLegend={true}
                             //legendPosition="bottom"
